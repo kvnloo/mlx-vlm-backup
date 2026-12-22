@@ -3267,6 +3267,22 @@ class TestApplyChatTemplateIntegration:
         assert result[1]["reasoning_content"] == "7+5=12"
         assert "reasoning_content" not in result[0]
 
+    @pytest.mark.parametrize("model_type", ["qwen3_5", "qwen3_5_moe"])
+    @pytest.mark.parametrize("key", ["reasoning_content", "reasoning", "thinking"])
+    def test_single_dict_reasoning_is_preserved(self, model_type, key):
+        message = {"role": "assistant", "content": "42"}
+        config = {"model_type": model_type}
+
+        plain = apply_chat_template(None, config, message, return_messages=True)
+        assert key not in plain[0]
+
+        message[key] = "7+5=12"
+        original = deepcopy(message)
+        result = apply_chat_template(None, config, message, return_messages=True)
+
+        assert result == [{**plain[0], key: "7+5=12"}]
+        assert message == original
+
     """Integration tests for apply_chat_template with multimodal content.
 
     These tests verify the actual bug fix works end-to-end, not just the helper.

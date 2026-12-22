@@ -1137,16 +1137,17 @@ def apply_chat_template(
         if "tool_calls" in prompt or "tool_call_id" in prompt or role == "tool":
             messages.append(_format_tool_message(prompt, model_type))
         else:
-            messages.append(
-                get_message_json(
-                    model_type,
-                    prompt["content"],
-                    role,
-                    num_images=num_images,
-                    num_audios=num_audios,
-                    **kwargs,
-                )
+            message = get_message_json(
+                model_type,
+                prompt["content"],
+                role,
+                num_images=num_images,
+                num_audios=num_audios,
+                **kwargs,
             )
+            if isinstance(message, dict):
+                message.update({k: prompt[k] for k in _REASONING_KEYS if k in prompt})
+            messages.append(message)
     elif isinstance(prompt, list):
         # Preserve explicit media markers on their originating user message.
         # Any legacy side-channel media without markers remains attached to the
